@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --color-amber-500: #f59e0b;
+}
+
+.grid-bg {
+  background-image: radial-gradient(#1E293B 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.sovereign-glow {
+  box-shadow: 0 0 15px rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.node-line {
+  position: absolute;
+  background: #334155;
+  height: 1px;
+}
+
+.vertical-line {
+  position: absolute;
+  background: #334155;
+  width: 1px;
+}
