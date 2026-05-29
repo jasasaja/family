@@ -2,7 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import { eq, and } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { Ratelimit } from '@upstash/ratelimit';
-import { Redis } from '@upstash/redis';
+import { enforceRateLimit, aiRateLimiter } from '@/lib/rate-limit';
 import { db } from '@/lib/db';
 import { members, trees } from '@/lib/db/schema';
 
@@ -26,51 +26,6 @@ interface ActionResponse {
   success: boolean;
   biography?: string;
   error?: string;
-}
-
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL || '',
-  token: process.env.UPSTASH_REDIS_REST_TOKEN || '',
-});
-
-// Pembatas laju penggunaan fungsi kecerdasan buatan (Maksimal 5 generasi per jam per pohon)
-const aiRateLimiter = new Ratelimit({
-  redis,
-  limiter: Ratelimit.slidingWindow(5, '1 h'),
-  analytics: true,
-  prefix: 'familytree:ai:rl',
-});
-
-async function getClientIp(): Promise<string> {
-  const headerList = await headers();
-  const forwardedFor = headerList.get('x-forwarded-for');
-  
-  if (forwardedFor) {
-    // CRITICAL RULE 1: IP Parsing MUST execute safe array extraction from 'x-forwarded-for'
-    // Perform the .split(',') array operation FIRST, capture index [0], and ONLY THEN invoke .trim()
-    const ipArray = forwardedFor.split(',');
-    if (ipArray.length > 0 && ipArray[0]) {
-      return ipArray[0].trim();
-    }
-  }
-  
-  const realIp = headerList.get('x-real-ip');
-  if (realIp) {
-    return realIp.trim();
-  }
-  
-  return '127.0.0.1';
-}
-
-async function enforceRateLimit(limiter: Ratelimit, key: string): Promise<void> {
-  const ip = await getClientIp();
-  const identifier = `${key}:${ip}`;
-  const { success, reset } = await limiter.limit(identifier);
-
-  if (!success) {
-    const timeRemaining = new Date(reset).toLocaleTimeString('id-ID');
-    throw new Error(`Batas akses terlampaui. Silakan coba kembali setelah pukul ${timeRemaining}.`);
-  }
 }
 
 /**
